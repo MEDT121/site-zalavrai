@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Team ZalaVrai — Espace équipe</title>
+<style>
+  :root{--violet:#2a1454;--violet2:#3d1e73;--gold:#d9a441;--gold2:#f2c14e;--ink:#241636;--muted:#6b5b84;--line:#e3d9f2;--bg:#faf7ff;--ok:#1d7a4f;--bad:#c0392b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,var(--violet),var(--violet2));color:#fff;padding:22px 18px}
+  header h1{margin:0;font-size:1.45rem}
+  header p{margin:6px 0 0;color:#e8ddff}
+  header .gold{color:var(--gold2);font-weight:800}
+  main{max-width:880px;margin:0 auto;padding:18px 14px 60px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0;box-shadow:0 4px 18px rgba(42,20,84,.06)}
+  h2{margin:0 0 10px;font-size:1.2rem;color:var(--violet)}
+  label{display:block;font-weight:700;margin:12px 0 6px}
+  input,textarea{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #cbbfe0;font-size:1rem;font-family:inherit}
+  textarea{min-height:150px}
+  button{border:0;border-radius:999px;padding:11px 18px;font-weight:800;cursor:pointer;font-size:.98rem}
+  button:disabled{opacity:.55;cursor:wait}
+  .btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--violet);width:100%;margin-top:14px;padding:14px}
+  .btn-ok{background:var(--ok);color:#fff}
+  .btn-bad{background:#fff;color:var(--bad);border:2px solid var(--bad)}
+  .btn-soft{background:#efe8fb;color:var(--violet)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  .item{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;background:#fdfbff}
+  .item b.big{font-size:1.05rem}
+  .meta{color:var(--muted);line-height:1.6;word-break:break-word}
+  .badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:.82rem;font-weight:800;background:#efe8fb;color:var(--violet)}
+  .badge.ok{background:#e2f4ea;color:var(--ok)} .badge.bad{background:#fdecea;color:var(--bad)} .badge.wait{background:#fdf3d8;color:#8a6410}
+  #msg{display:none;margin:16px 0;padding:14px 16px;border-radius:14px;border:2px solid var(--gold);background:rgba(217,164,65,.12);line-height:1.55}
+  #msg.err{border-color:var(--bad);background:#fdecea}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:560px){.grid{grid-template-columns:1fr}}
+  .audit{font-size:.9rem;line-height:1.7;word-break:break-word}
+  .hint{color:var(--muted);font-size:.94rem;line-height:1.55}
+  a{color:var(--violet2);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>Team <span class="gold">ZalaVrai</span> — Espace équipe</h1>
+  <p>Validations en un clic : paiement, photo, tournées, objectifs. Points, compteurs, gains et classement se calculent automatiquement.</p>
+</header>
+<main>
+  <div id="msg" aria-live="polite"></div>
+
+  <section class="card" id="login-card">
+    <h2>🔐 Code secret de la Team</h2>
+    <p class="hint">Le code reste seulement dans cet onglet (sessionStorage) et disparaît quand tu fermes l'onglet. Ne le partage jamais publiquement. Après 5 codes incorrects, l'espace se bloque 15 minutes.</p>
+    <label for="secret">Code secret Team</label>
+    <div style="display:flex;gap:8px;align-items:stretch">
+      <input id="secret" type="password" autocomplete="off" placeholder="Code secret de la Team" style="flex:1">
+      <button type="button" id="toggle-secret" aria-label="Voir le code" style="min-width:56px;font-size:22px;border-radius:12px;border:1px solid #d9c9ff;background:#fff;cursor:pointer">👁️</button>
+    </div>
+    <script>
+      document.getElementById('toggle-secret').addEventListener('click', function () {
+        var input = document.getElementById('secret');
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        this.textContent = show ? '🙈' : '👁️';
+        this.setAttribute('aria-label', show ? 'Masquer le code' : 'Voir le code');
+        input.focus();
+      });
+    </script>
+    <button class="btn-gold" id="connect">Ouvrir l'espace équipe</button>
+  </section>
+
+  <div id="app" style="display:none">
+    <section class="card">
+      <h2>📍 Quotas et places</h2>
+      <div id="quotas" class="meta">Chargement…</div>
+      <div class="row"><button class="btn-soft" id="refresh">↻ Actualiser la file d'attente</button>
+      <button class="btn-soft" id="logout">Fermer la session</button></div>
+    </section>
+
+    <section class="card">
+      <h2>🧾 Inscriptions en attente</h2>
+      <p class="hint">Valide le <strong>paiement</strong> quand l'argent Mobile Money est bien arrivé, et la <strong>photo du cadre</strong> quand la famille a publié sa photo dans le cadre officiel. Quand les deux sont validés : le propriétaire du lien reçoit automatiquement ses <strong>30 points</strong>, et l'acheteur devient <strong>automatiquement ambassadeur</strong> — son code et son secret s'affichent ici une seule fois, à lui remettre personnellement.</p>
+      <div id="registrations"></div>
+    </section>
+
+    <section class="card">
+      <h2>🎬 Tournées en attente (photo / vidéo par plateformes)</h2>
+      <p class="hint">Ouvre chaque lien pour vérifier la publication, <strong>relève les j'aime</strong> affichés sur TikTok et Facebook, puis <strong>Valider + Republier</strong> : les points tombent (vidéo 5 / plateforme, photo 3 / plateforme, tournée complète +5) et le pack de republication se prépare ci-dessous, prêt à poster sur les pages officielles.</p>
+      <div id="publications"></div>
+      <label for="share-pack">📣 Pack de republication (préparé à la validation)</label>
+      <textarea id="share-pack" readonly placeholder="Après une validation, le texte prêt à republier apparaît ici…"></textarea>
+      <div class="row"><button class="btn-ok" id="copy-pack">Copier le pack</button></div>
+    </section>
+
+    <section class="card">
+      <h2>🎯 Objectifs débloqués — gains à livrer</h2>
+      <p class="hint">Un gain se débloque quand les 3 conditions de l'objectif sont remplies (points du tour, personnes payées, j'aime). Livre le gain (forfait sur le numéro, ou remise du matériel), puis confirme : le compteur du tour repart à zéro, l'historique est conservé, la personne choisit un nouvel objectif.</p>
+      <div id="objective-gains"></div>
+    </section>
+
+    <section class="card">
+      <h2>👕 T-shirts personnalisés (15 $, 7,50 $ dès la troisième)</h2>
+      <p class="hint">La famille a envoyé sa photo du cadre directement depuis le site. Valide le <strong>paiement</strong> quand le total de la commande est bien arrivé (15 dollars les deux premiers, 7,50 dollars dès la troisième) (Vodacom ou Airtel, compte Jaspe Awongi) : la commande passe « à imprimer ». Télécharge la photo pour l'imprimeur, puis marque <strong>imprimé</strong> et <strong>livré</strong>. La photo n'est visible que dans cet espace Team.</p>
+      <div id="custom-orders"></div>
+    </section>
+
+    <section class="card">
+      <h2>🧢 Casquettes ZalaVrai (5 $)</h2>
+      <p class="hint">Commandes de casquettes en option depuis le site. Valide le <strong>paiement</strong> quand l'argent est bien arrivé (5 dollars par casquette, Vodacom ou Airtel, compte Jaspe Awongi) : la commande passe « à préparer », puis marque <strong>livré</strong> quand la famille reçoit sa casquette.</p>
+      <div id="cap-orders"></div>
+    </section>
+
+    <section class="card">
+      <h2>⚙️ Réglages des quotas</h2>
+      <p class="hint">Quotas décidés : 70 familles et 500 personnes. Quand un quota est atteint, les inscriptions se ferment automatiquement.</p>
+      <div class="grid">
+        <div><label for="q-families">Maximum de familles</label><input id="q-families" type="number" min="0" placeholder="70"></div>
+        <div><label for="q-participants">Maximum de participants</label><input id="q-participants" type="number" min="0" placeholder="500"></div>
+        <div><label for="q-open">Inscriptions ouvertes</label>
+          <input id="q-open" type="checkbox" style="width:auto;transform:scale(1.5);margin:14px 8px"> Oui, ouvertes</div>
+      </div>
+      <button class="btn-gold" id="save-settings">Enregistrer les quotas</button>
+    </section>
+
+    <section class="card">
+      <h2>🏆 Classement WhatsApp (top 10)</h2>
+      <p class="hint">Texte prêt à coller dans le groupe WhatsApp de l'événement.</p>
+      <textarea id="whatsapp" readonly placeholder="Appuie sur « Charger le classement »…"></textarea>
+      <div class="row">
+        <button class="btn-soft" id="load-whatsapp">Charger le classement</button>
+        <button class="btn-ok" id="copy-whatsapp">Copier le texte</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🎁 Cadeaux anciens à remettre</h2>
+      <p class="hint">Ancien système (avant le 14 décembre 2026), remplacé par les objectifs : seuls les cadeaux anciens pas encore remis s'affichent ici.</p>
+      <div id="gifts"></div>
+    </section>
+
+    <section class="card">
+      <h2>🧭 Journal d'audit</h2>
+      <p class="hint">Trace de chaque décision : qui, quand, quoi. En cas de contestation, tout est ici.</p>
+      <div class="row"><button class="btn-soft" id="load-audit">Charger le journal</button></div>
+      <div id="audit" class="audit"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var secret = sessionStorage.getItem("zv-team-secret") || "";
+  function money(amount) {
+    return Number(amount).toFixed(2).replace(/\.00$/, "").replace(".", ",");
+  }
+  function pricingText(o) {
+    var p = o.pricing || {};
+    var full = p.fullPriceQuantity == null ? Math.min(o.quantity, 2) : p.fullPriceQuantity;
+    var discounted = p.discountedQuantity == null ? Math.max(o.quantity - 2, 0) : p.discountedQuantity;
+    return discounted > 0
+      ? full + " × 15 $ + " + discounted + " × 7,50 $ dès la troisième"
+      : full + " × 15 $";
+  }
+
+  function msg(html, isErr) {
+    var el = $("msg");
+    el.innerHTML = html; el.className = isErr ? "err" : ""; el.style.display = "block";
+    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function api(path, options) {
+    var opts = options || {};
+    opts.headers = Object.assign({ "content-type": "application/json", "x-team-secret": secret }, opts.headers || {});
+    return fetch(path, opts).then(function (r) {
+      return r.json().catch(function () { return { ok: false }; }).then(function (data) {
+        if (!r.ok || data.ok === false) throw new Error(data.message || "Erreur du serveur. Réessaie.");
+        return data;
+      });
+    });
+  }
+  function badge(v) {
+    var cls = v === "valide" || v === "validee" ? "ok" : v === "refuse" || v === "refusee" ? "bad" : "wait";
+    var txt = { en_attente: "en attente", valide: "validé", validee: "validée", refuse: "refusé", refusee: "refusée" }[v] || v;
+    return '<span class="badge ' + cls + '">' + esc(txt) + "</span>";
+  }
+  function decide(url, decision, btn) {
+    btn.disabled = true;
+    api(url, { method: "POST", body: JSON.stringify({ decision: decision }) })
+      .then(function (d) {
+        var extra = "";
+        if (d.award) {
+          extra = "<br>🏅 <strong>+" + esc(d.award.gained != null ? d.award.gained : 30) + " points automatiques</strong> pour " +
+            esc(d.award.ambassador) + " (total : " + esc(d.award.points) + " pts" +
+            (d.award.familiesCount != null ? ", " + esc(d.award.familiesCount) + " personne(s) payée(s) via son lien" : "") + ").";
+          if (d.award.unlocked) extra += "<br>🎯 <strong>Objectif débloqué : " + esc(d.award.unlocked.label) + "</strong> — gain à livrer dans la section Objectifs.";
+        }
+        if (d.newAmbassador && d.newAmbassador.created) {
+          extra += "<br>🔗 <strong>Continuité : nouvel ambassadeur créé automatiquement</strong> — code : <strong>" + esc(d.newAmbassador.code) +
+            "</strong>, code secret personnel (à remettre en main propre, affiché une seule fois) : <strong>" + esc(d.newAmbassador.secret) + "</strong>.";
+        }
+        msg("✅ Décision enregistrée." + extra);
+        loadQueue();
+      })
+      .catch(function (e) { msg("⚠️ " + esc(e.message), true); btn.disabled = false; });
+  }
+  function validatePublication(p, likesTiktok, likesFacebook, btn) {
+    btn.disabled = true;
+    api("/api/team/publications/" + encodeURIComponent(p.id), { method: "POST",
+      body: JSON.stringify({ decision: "validee", likesTiktok: likesTiktok, likesFacebook: likesFacebook }) })
+      .then(function (d) {
+        var extra = "";
+        if (d.award) {
+          extra = "<br>🏅 <strong>+" + esc(d.award.gained) + " points</strong> pour " + esc(d.award.ambassador) +
+            " (tour : " + esc(d.award.tourPoints) + " pts, total : " + esc(d.award.points) + " pts).";
+          if (d.award.unlocked) extra += "<br>🎯 <strong>Objectif débloqué : " + esc(d.award.unlocked.label) + "</strong> — voir la section Objectifs.";
+        }
+        if (d.sharePack) {
+          $("share-pack").value = d.sharePack.text;
+          extra += "<br>📣 <strong>Pack de republication prêt</strong> ci-dessous : copie-le et poste-le sur les pages officielles avec le lien de la publication.";
+        }
+        msg("✅ Tournée validée et pack préparé." + extra);
+        loadQueue();
+      })
+      .catch(function (e) { msg("⚠️ " + esc(e.message), true); btn.disabled = false; });
+  }
+
+  function production(id, status, btn) {
+    btn.disabled = true;
+    api("/api/team/custom-orders/" + encodeURIComponent(id) + "/production",
+      { method: "POST", body: JSON.stringify({ status: status }) })
+      .then(function () { msg("✅ Commande " + esc(id) + " marquée « " + (status === "imprime" ? "imprimé" : "livré") + " »."); loadQueue(); })
+      .catch(function (e) { msg("⚠️ " + esc(e.message), true); btn.disabled = false; });
+  }
+  function downloadPhoto(id, btn) {
+    btn.disabled = true;
+    fetch("/api/team/custom-orders/" + encodeURIComponent(id) + "/photo",
+      { headers: { "x-team-secret": secret } })
+      .then(function (r) {
+        if (!r.ok) return r.json().catch(function () { return {}; })
+          .then(function (d) { throw new Error(d.message || "Photo introuvable."); });
+        return r.blob();
+      })
+      .then(function (blob) {
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "tshirt-" + id + (blob.type === "image/png" ? ".png" : blob.type === "image/webp" ? ".webp" : ".jpg");
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+        msg("⬇ Photo de la commande " + esc(id) + " téléchargée pour l'imprimeur.");
+      })
+      .catch(function (e) { msg("⚠️ " + esc(e.message), true); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function renderQueue(d) {
+    var q = d.quotas || {};
+    $("quotas").innerHTML =
+      "Inscriptions : <strong>" + (q.registrationsOpen ? "ouvertes" : "fermées") + "</strong> · " +
+      "Familles : <strong>" + esc(q.families) + "</strong>" + (q.maxFamilies != null ? " / " + esc(q.maxFamilies) + " (restent " + esc(q.familiesRemaining) + ")" : " (sans limite)") + " · " +
+      "Participants : <strong>" + esc(q.participants) + "</strong>" + (q.maxParticipants != null ? " / " + esc(q.maxParticipants) + " (restent " + esc(q.participantsRemaining) + ")" : " (sans limite)") + " · " +
+      "Cadeaux à remettre : <strong>" + esc(q.giftsPending || 0) + "</strong> (total émis : " + esc(q.giftsIssued || 0) + ")";
+    $("q-families").value = q.maxFamilies == null ? "" : q.maxFamilies;
+    $("q-participants").value = q.maxParticipants == null ? "" : q.maxParticipants;
+    $("q-open").checked = !!q.registrationsOpen;
+
+    var regs = d.registrations || [];
+    $("registrations").innerHTML = regs.length ? "" : '<p class="hint">Aucune inscription en attente. 🎉</p>';
+    regs.forEach(function (r) {
+      var div = document.createElement("div"); div.className = "item";
+      div.innerHTML =
+        '<b class="big">' + esc(r.familyName) + "</b> · " + esc(r.id) + "<br>" +
+        '<span class="meta">📞 ' + esc(r.phone) + " · " + esc(r.persons) + " personne(s) · <strong>" + esc(r.total) + " $</strong>" +
+        (r.commune ? " · " + esc(r.commune) : "") +
+        (r.sizes && r.sizes.length ? " · Tailles : " + esc(r.sizes.join(", ")) : "") + "<br>" +
+        (r.ambassadorCode ? "Amenée par : <strong>" + esc(r.ambassadorCode) + "</strong>" : "Sans ambassadeur") +
+        (r.selfReferral ? " (auto-parrainage : aucun point)" : "") + "<br>" +
+        "Paiement : " + badge(r.payment) + " &nbsp; Photo du cadre : " + badge(r.photo) + "</span>" +
+        '<div class="row">' +
+        '<button class="btn-ok" data-a="pay-ok">✓ Paiement reçu</button>' +
+        '<button class="btn-bad" data-a="pay-no">✗ Paiement refusé</button>' +
+        '<button class="btn-ok" data-a="ph-ok">✓ Photo validée</button>' +
+        '<button class="btn-bad" data-a="ph-no">✗ Photo refusée</button></div>';
+      div.querySelector('[data-a="pay-ok"]').onclick = function () { decide("/api/team/registrations/" + encodeURIComponent(r.id) + "/payment", "valide", this); };
+      div.querySelector('[data-a="pay-no"]').onclick = function () { decide("/api/team/registrations/" + encodeURIComponent(r.id) + "/payment", "refuse", this); };
+      div.querySelector('[data-a="ph-ok"]').onclick = function () { decide("/api/team/registrations/" + encodeURIComponent(r.id) + "/photo", "valide", this); };
+      div.querySelector('[data-a="ph-no"]').onclick = function () { decide("/api/team/registrations/" + encodeURIComponent(r.id) + "/photo", "refuse", this); };
+      $("registrations").appendChild(div);
+    });
+
+    var pubs = d.publications || [];
+    $("publications").innerHTML = pubs.length ? "" : '<p class="hint">Aucune tournée en attente. 🎉</p>';
+    var PLAT = { tiktok: "TikTok", facebook: "Facebook", whatsapp: "statut WhatsApp" };
+    pubs.forEach(function (p) {
+      var div = document.createElement("div"); div.className = "item";
+      var liens = (p.platforms || []).map(function (pl) {
+        return p.links && p.links[pl]
+          ? PLAT[pl] + ' : <a href="' + esc(p.links[pl]) + '" target="_blank" rel="noopener noreferrer">' + esc(p.links[pl]) + "</a>"
+          : PLAT[pl] + " (à vérifier dans le groupe)";
+      }).join("<br>");
+      div.innerHTML =
+        '<b class="big">' + (p.type === "video" ? "🎬 Vidéo" : "📸 Photo") + " — " + esc(p.points) + " pts</b> · " + esc(p.code) + " · " + esc(p.id) + "<br>" +
+        '<span class="meta">📞 ' + esc(p.phone) + " · " + esc(p.day) + " · Plateformes : " +
+        (p.platforms || []).map(function (pl) { return PLAT[pl]; }).join(" + ") + "<br>" + liens + "</span>" +
+        '<div class="grid" style="margin-top:10px">' +
+        '<div><label>J\'aime relevés sur TikTok</label><input type="number" min="0" value="0" data-l="tt"></div>' +
+        '<div><label>J\'aime relevés sur Facebook</label><input type="number" min="0" value="0" data-l="fb"></div></div>' +
+        '<div class="row"><button class="btn-ok" data-a="ok">✓ Valider + Republier (+' + esc(p.points) + " pts)</button>" +
+        '<button class="btn-bad" data-a="no">✗ Refuser</button></div>';
+      div.querySelector('[data-a="ok"]').onclick = function () {
+        validatePublication(p,
+          parseInt(div.querySelector('[data-l="tt"]').value, 10) || 0,
+          parseInt(div.querySelector('[data-l="fb"]').value, 10) || 0, this);
+      };
+      div.querySelector('[data-a="no"]').onclick = function () { decide("/api/team/publications/" + encodeURIComponent(p.id), "refusee", this); };
+      $("publications").appendChild(div);
+    });
+
+    var gains = d.objectiveGains || [];
+    $("objective-gains").innerHTML = gains.length ? "" : '<p class="hint">Aucun gain en attente de livraison pour le moment.</p>';
+    gains.forEach(function (g) {
+      var div = document.createElement("div"); div.className = "item";
+      div.innerHTML =
+        '<b class="big">🎯 ' + esc(g.label) + "</b> · " + esc(g.id) + "<br>" +
+        '<span class="meta">Pour : <strong>' + esc(g.ownerName) + "</strong> (" + esc(g.ownerCode) + ")" +
+        (g.ownerPhone ? " · 📞 " + esc(g.ownerPhone) : "") + " · débloqué le " + esc((g.unlockedAt || "").slice(0, 10)) + "</span>" +
+        '<div class="row"><button class="btn-ok" data-a="delivered">✓ Livraison confirmée (tour remis à zéro)</button></div>';
+      div.querySelector('[data-a="delivered"]').onclick = function () {
+        var btn = this; btn.disabled = true;
+        api("/api/team/objectives/" + encodeURIComponent(g.id) + "/deliver", { method: "POST", body: "{}" })
+          .then(function () { msg("🎯 Gain livré et confirmé : " + esc(g.label) + " pour " + esc(g.ownerName) + ". Son compteur du tour repart à zéro, son historique est conservé."); return loadQueue(); })
+          .catch(function (e) { msg("⚠️ " + esc(e.message), true); btn.disabled = false; });
+      };
+      $("objective-gains").appendChild(div);
+    });
+
+    var customs = d.customOrders || [];
+    $("custom-orders").innerHTML = customs.length ? "" : '<p class="hint">Aucune commande de t-shirt personnalisé en cours. 🎉</p>';
+    customs.forEach(function (o) {
+      var div = document.createElement("div"); div.className = "item";
+      var prod = { en_attente_paiement: "en attente de paiement", a_imprimer: "à imprimer", imprime: "imprimé", livre: "livré", refusee: "refusée" }[o.production] || o.production;
+      div.innerHTML =
+        '<b class="big">Famille ' + esc(o.familyName) + "</b> · " + esc(o.id) + "<br>" +
+        '<span class="meta">📞 ' + esc(o.phone) + " · Taille : <strong>" + esc(o.size) + "</strong> · " +
+        esc(o.quantity) + " t-shirt(s) · <strong>" + money(o.total) + " $</strong> (" + pricingText(o) + ")" +
+        (o.ambassadorCode ? " · Amenée par : <strong>" + esc(o.ambassadorCode) + "</strong>" : "") + "<br>" +
+        "Paiement : " + badge(o.payment) + " &nbsp; Production : <strong>" + esc(prod) + "</strong></span>" +
+        '<div class="row">' +
+        '<button class="btn-ok" data-a="pay-ok">✓ Paiement reçu (' + money(o.total) + ' $)</button>' +
+        '<button class="btn-bad" data-a="pay-no">✗ Paiement refusé</button>' +
+        '<button class="btn-soft" data-a="photo">⬇ Photo pour l\'imprimeur</button>' +
+        '<button class="btn-soft" data-a="printed">🖨 Marquer imprimé</button>' +
+        '<button class="btn-ok" data-a="delivered">✓ Marquer livré</button></div>';
+      div.querySelector('[data-a="pay-ok"]').onclick = function () { decide("/api/team/custom-orders/" + encodeURIComponent(o.id) + "/payment", "valide", this); };
+      div.querySelector('[data-a="pay-no"]').onclick = function () { decide("/api/team/custom-orders/" + encodeURIComponent(o.id) + "/payment", "refuse", this); };
+      div.querySelector('[data-a="printed"]').onclick = function () { production(o.id, "imprime", this); };
+      div.querySelector('[data-a="delivered"]').onclick = function () { production(o.id, "livre", this); };
+      div.querySelector('[data-a="photo"]').onclick = function () { downloadPhoto(o.id, this); };
+      $("custom-orders").appendChild(div);
+    });
+
+    var caps = d.capOrders || [];
+    $("cap-orders").innerHTML = caps.length ? "" : '<p class="hint">Aucune commande de casquette en cours. 🎉</p>';
+    caps.forEach(function (o) {
+      var div = document.createElement("div"); div.className = "item";
+      var fulf = { en_attente_paiement: "en attente de paiement", a_preparer: "à préparer", livre: "livré", refusee: "refusée" }[o.fulfillment] || o.fulfillment;
+      div.innerHTML =
+        '<b class="big">' + esc(o.name) + "</b> · " + esc(o.id) + "<br>" +
+        '<span class="meta">📞 ' + esc(o.phone) + " · " + esc(o.quantity) + " casquette(s) · <strong>" + money(o.total) + " $</strong> (5 $ l'unité)<br>" +
+        "Paiement : " + badge(o.payment) + " &nbsp; État : <strong>" + esc(fulf) + "</strong></span>" +
+        '<div class="row">' +
+        '<button class="btn-ok" data-a="pay-ok">✓ Paiement reçu (' + money(o.total) + ' $)</button>' +
+        '<button class="btn-bad" data-a="pay-no">✗ Paiement refusé</button>' +
+        '<button class="btn-ok" data-a="delivered">✓ Marquer livré</button></div>';
+      div.querySelector('[data-a="pay-ok"]').onclick = function () { decide("/api/team/cap-orders/" + encodeURIComponent(o.id) + "/payment", "valide", this); };
+      div.querySelector('[data-a="pay-no"]').onclick = function () { decide("/api/team/cap-orders/" + encodeURIComponent(o.id) + "/payment", "refuse", this); };
+      div.querySelector('[data-a="delivered"]').onclick = function () {
+        var btn = this; btn.disabled = true;
+        api("/api/team/cap-orders/" + encodeURIComponent(o.id) + "/fulfillment", { method: "POST", body: JSON.stringify({ status: "livre" }) })
+          .then(function () { msg("✓ Casquette marquée livrée."); return loadQueue(); })
+          .catch(function (e) { msg("⚠️ " + esc(e.message), true); btn.disabled = false; });
+      };
+      $("cap-orders").appendChild(div);
+    });
+
+    var giftList = d.gifts || [];
+    $("gifts").innerHTML = giftList.length ? "" : '<p class="hint">Aucun cadeau à remettre pour le moment.</p>';
+    giftList.forEach(function (g) {
+      var div = document.createElement("div"); div.className = "item";
+      div.innerHTML =
+        '<b class="big">🎁 ' + esc(g.label) + "</b> · " + esc(g.milestone) + " familles<br>" +
+        '<span class="meta">Pour : <strong>' + esc(g.ownerName) + "</strong> (" + esc(g.ownerCode) + ")" +
+        (g.ownerPhone ? " · 📞 " + esc(g.ownerPhone) : "") + " · " + esc(g.id) + "</span>" +
+        '<div class="row"><button class="btn-ok" data-a="delivered">✓ Marquer remis</button></div>';
+      div.querySelector('[data-a="delivered"]').onclick = function () {
+        var btn = this; btn.disabled = true;
+        api("/api/team/gifts/" + encodeURIComponent(g.id) + "/deliver", { method: "POST", body: "{}" })
+          .then(function () { msg("🎁 Cadeau marqué remis : " + esc(g.label) + " pour " + esc(g.ownerName) + "."); return loadQueue(); })
+          .catch(function (e) { msg("⚠️ " + esc(e.message), true); btn.disabled = false; });
+      };
+      $("gifts").appendChild(div);
+    });
+  }
+
+  function loadQueue() {
+    return api("/api/team/queue").then(function (d) {
+      $("login-card").style.display = "none";
+      $("app").style.display = "block";
+      renderQueue(d);
+    });
+  }
+
+  $("connect").addEventListener("click", function () {
+    secret = $("secret").value.trim();
+    if (!secret) { msg("Écris le code secret de la Team.", true); return; }
+    sessionStorage.setItem("zv-team-secret", secret);
+    loadQueue().then(function () { msg("✅ Bienvenue dans l'espace équipe. La file d'attente est à jour."); })
+      .catch(function (e) { sessionStorage.removeItem("zv-team-secret"); msg("⚠️ " + esc(e.message), true); });
+  });
+  $("logout").addEventListener("click", function () {
+    sessionStorage.removeItem("zv-team-secret"); secret = "";
+    $("app").style.display = "none"; $("login-card").style.display = "block";
+    msg("Session fermée. Le code secret a été effacé de cet onglet.");
+  });
+  $("refresh").addEventListener("click", function () {
+    loadQueue().then(function () { msg("✅ File d'attente actualisée."); })
+      .catch(function (e) { msg("⚠️ " + esc(e.message), true); });
+  });
+  $("save-settings").addEventListener("click", function () {
+    var num = function (id) { var v = $(id).value.trim(); return v === "" ? null : parseInt(v, 10); };
+    api("/api/team/settings", { method: "PUT", body: JSON.stringify({
+      maxFamilies: num("q-families"), maxParticipants: num("q-participants"),
+      registrationsOpen: $("q-open").checked
+    })}).then(function () { msg("✅ Quotas enregistrés. Le système les applique automatiquement."); loadQueue(); })
+      .catch(function (e) { msg("⚠️ " + esc(e.message), true); });
+  });
+  $("load-whatsapp").addEventListener("click", function () {
+    api("/api/team/whatsapp").then(function (d) { $("whatsapp").value = d.text || ""; })
+      .catch(function (e) { msg("⚠️ " + esc(e.message), true); });
+  });
+  $("copy-whatsapp").addEventListener("click", function () {
+    var t = $("whatsapp");
+    if (!t.value) { msg("Charge d'abord le classement.", true); return; }
+    t.select();
+    var done = function () { msg("✅ Classement copié. Colle-le dans le groupe WhatsApp de l'événement."); };
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(t.value).then(done, function () { document.execCommand("copy"); done(); });
+    else { document.execCommand("copy"); done(); }
+  });
+  $("copy-pack").addEventListener("click", function () {
+    var t = $("share-pack");
+    if (!t.value) { msg("Valide d'abord une tournée : le pack se prépare à la validation.", true); return; }
+    t.select();
+    var done = function () { msg("✅ Pack copié. Colle-le sur les pages officielles avec le lien de la publication validée."); };
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(t.value).then(done, function () { document.execCommand("copy"); done(); });
+    else { document.execCommand("copy"); done(); }
+  });
+  $("load-audit").addEventListener("click", function () {
+    api("/api/team/audit").then(function (d) {
+      var rows = (d.audit || []).slice().reverse();
+      $("audit").innerHTML = rows.length ? rows.map(function (a) {
+        return "• " + esc(new Date(a.at).toLocaleString("fr-FR")) + " — <strong>" + esc(a.actor) + "</strong> · " +
+          esc(a.action) + " · " + esc(JSON.stringify(a.details || {}));
+      }).join("<br>") : "Journal vide pour le moment.";
+    }).catch(function (e) { msg("⚠️ " + esc(e.message), true); });
+  });
+
+  if (secret) loadQueue().catch(function () { /* code expiré : on reste sur l'écran de connexion */ });
+})();
+</script>
+</body>
+</html>
