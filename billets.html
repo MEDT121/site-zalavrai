@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inscrire ma famille — ZalaVrai</title>
+<title>Inscrire ma famille — ZalaVrai · Totambola Na Bosolo</title>
 <meta name="description" content="Inscris ta famille à « Papa, Maman, regardez-moi ! », la Matinée sans téléphone du 27 février 2027 au Jardin botanique de Kinshasa.">
 <style>
   :root{--bg:#160a2b;--surface:#221040;--surface2:#2d1854;--ink:#f6f0ff;--muted:#cbbce6;--line:#432a70;
@@ -40,19 +40,19 @@
   .hint{color:var(--muted);line-height:1.55;margin-top:10px}
   a{color:var(--gold2)}
 </style>
-</head>
+<link rel="stylesheet" href="site.css"></head>
 <body>
 <div class="wrap">
   <header class="top">
-    <a href="/">← Accueil du site</a>
+    <a href="index.html">← Accueil du site</a>
     <span class="brand">ZalaVrai</span>
-    <a id="top-lien" href="/lien">Ma page personnelle</a>
+    <a href="evenement.html#medias">Photos/Vidéos</a>
   </header>
 
   <section id="inscription">
     <p class="kicker">Inscription</p>
     <h2>Inscrire ma famille</h2>
-    <p class="sub"><strong>10 dollars par personne, t-shirt normal inclus</strong> — <strong>5 dollars dès la troisième personne</strong> de ta famille. Samedi 27 février 2027, rassemblement à <strong>8h00</strong> au Jardin botanique de Kinshasa.</p>
+    <p class="sub"><strong>Un billet par personne, avec T-shirt inclus. Choisis un billet standard ou personnalisé pour chaque personne. Samedi 27 février 2027, rassemblement à <strong>8h00</strong> au Jardin botanique de Kinshasa.</p>
 
     <div class="grid2">
       <div>
@@ -68,8 +68,6 @@
         <input id="in-adults" type="number" min="1" max="20" value="2">
         <label for="in-kids">Nombre d'enfants</label>
         <input id="in-kids" type="number" min="0" max="20" value="2">
-        <label for="in-ref">Code d'ambassadeur de la famille qui t'a invitée (si tu en as un)</label>
-        <input id="in-ref" type="text" placeholder="ZV-…">
       </div>
     </div>
     <label for="in-sizes">Tailles des t-shirts normaux inclus</label>
@@ -80,7 +78,7 @@
          calcul du total général. -->
     <div class="grid2">
       <div>
-        <label for="in-perso-qty">T-shirts personnalisés avec ta photo (option) — 15 dollars, 7,50 dollars dès la troisième</label>
+        <label for="in-perso-qty">Nombre de billets personnalisés (T-shirt imprimé avec la photo de ta famille)</label>
         <input id="in-perso-qty" type="number" min="0" max="20" value="0">
       </div>
       <div>
@@ -95,11 +93,10 @@
       Vodacom M-Pesa : <b>+243 816 722 901</b><br>
       Airtel Money : <b>+243 978 444 167</b><br>
       Compte : <b>Jaspe Awongi, coordonnatrice Team ZalaVrai</b>.<br>
-      Paie le total affiché ci-dessous, puis envoie la preuve de paiement à la Team dans le groupe WhatsApp avec ton code d'inscription.
+      Envoie d’abord ta fiche à la Team sur WhatsApp pour confirmer le montant et la réservation. Pour un billet personnalisé, joins sur WhatsApp la photo promotionnelle de ta famille avec le cadre ZalaVrai et les mentions de l’événement. C’est ce visuel qui sera imprimé sur le T-shirt.
     </div>
     <div class="price-calc" id="in-calc" aria-live="polite"></div>
 
-    <button type="button" class="btn btn-gold" id="in-submit">Envoyer mon inscription à la Team</button>
     <div id="in-result" aria-live="polite"></div>
     <button type="button" class="btn btn-green" id="in-whatsapp">Envoyer ma fiche à la Team sur WhatsApp</button>
     <div class="row2">
@@ -108,28 +105,16 @@
     </div>
     <label for="in-out">Ma fiche famille complète, prête à envoyer</label>
     <textarea id="in-out" readonly placeholder="Ta fiche apparaîtra ici…"></textarea>
-    <p class="hint">Tout ce qui entre par cette page arrive dans le <strong>même suivi</strong> que le site complet : mêmes quotas (70 familles, 500 personnes), mêmes points pour la famille qui t'a invité, même validation par la Team.</p>
   </section>
 </div>
 
 <script>
-/* ===== Page autonome /billets : inscription seule, même API, même suivi =====
+/* ===== Billetterie famille ZalaVrai =====
    Aucune redirection, aucun chargement du site complet. */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var refParam = new URLSearchParams(location.search).get("ref") || "";
-  if (refParam) {
-    $("in-ref").value = refParam;
-    $("top-lien").href = "/lien?ref=" + encodeURIComponent(refParam);
-  }
 
-  /* Paiement Mobile Money — mêmes informations que le site complet. */
-  var PAYMENT_INFO = {
-    operateur: "Vodacom M-Pesa ou Airtel Money",
-    numero: "+243 816 722 901 (Vodacom) ou +243 978 444 167 (Airtel)",
-    nomDuCompte: "Jaspe Awongi, coordonnatrice Team ZalaVrai"
-  };
   var TEAM_WA = "243816722901"; /* Jaspe Awongi, coordonnatrice de la Team ZalaVrai */
 
   function toast(msg) {
@@ -152,136 +137,61 @@
       ta.remove();
     }
   }
-  function api(path, options) {
-    return fetch(path, Object.assign({ headers: { "content-type": "application/json" } }, options || {}))
-      .then(function (r) {
-        return r.json().catch(function () { return { ok: false }; }).then(function (data) {
-          if (!r.ok || data.ok === false) {
-            var e = new Error(data.message || "Le service automatique n'est pas encore disponible.");
-            e.data = data; throw e;
-          }
-          return data;
-        });
-      });
-  }
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
   /* ---------- Calcul du total (tarifs en vigueur : 10 $, puis 5 $ dès la troisième) ---------- */
   function persons() {
-    var a = parseInt($("in-adults").value, 10) || 0, k = parseInt($("in-kids").value, 10) || 0;
+    var a = Math.max(0, parseInt($("in-adults").value, 10) || 0), k = Math.max(0, parseInt($("in-kids").value, 10) || 0);
     return { adults: a, kids: k, total: a + k };
   }
-  function totalFor(n) { return Math.min(n, 2) * 10 + Math.max(n - 2, 0) * 5; }
   function money(n) { return n.toFixed(2).replace(".", ",").replace(",00", "") + " dollars"; }
-  /* Options (même calcul que la page complète — bug 4) : t-shirt
-     personnalisé 15 $ les deux premiers, 7,50 $ ensuite ; casquette 5 $. */
-  function optionsTotals() {
-    var perso = Math.max(0, parseInt($("in-perso-qty").value, 10) || 0);
-    var cap = Math.max(0, parseInt($("in-cap-qty").value, 10) || 0);
-    var persoTotal = Math.min(perso, 2) * 15 + Math.max(perso - 2, 0) * 7.5;
-    var capTotal = cap * 5;
-    return { perso: perso, cap: cap, persoTotal: persoTotal, capTotal: capTotal, options: persoTotal + capTotal };
+  function ticketPrice(count, price, reduced) {
+    return Math.min(count, 2) * price + Math.max(count - 2, 0) * reduced;
+  }
+  function order() {
+    var p = persons();
+    var field = $("in-perso-qty");
+    field.max = p.total;
+    var custom = Math.min(p.total, Math.max(0, parseInt(field.value, 10) || 0));
+    if (field.valueAsNumber > p.total) field.value = custom;
+    var standard = p.total - custom;
+    var caps = Math.max(0, parseInt($("in-cap-qty").value, 10) || 0);
+    var standardTotal = ticketPrice(standard, 10, 5);
+    var customTotal = ticketPrice(custom, 15, 7.5);
+    return { people: p, standard: standard, custom: custom, caps: caps,
+      standardTotal: standardTotal, customTotal: customTotal, total: standardTotal + customTotal + caps * 5 };
   }
   function inCalc() {
-    var p = persons(), box = $("in-calc");
-    var total = totalFor(p.total);
-    var o = optionsTotals();
-    var html = "<strong>" + p.total + " personne" + (p.total > 1 ? "s" : "") + "</strong> · Inscription : <b>10 $ par personne</b>, t-shirt normal inclus pour chacun";
-    if (p.total >= 3) {
-      html += "<br><span class=\"reduction\">Prix famille appliqué : 5 $ par personne dès la troisième</span> — inscription : <b>" + total + " $</b> (au lieu de " + (p.total * 10) + " $).";
-    } else if (p.total > 0) {
-      html += "<br>Inscription : <b>" + total + " $</b>. <span class=\"reduction\">Dès la troisième personne, chaque personne supplémentaire ne paie que 5 $.</span>";
-    }
-    if (o.perso) html += "<br>T-shirt(s) personnalisé(s) : " + o.perso + " = <b>" + money(o.persoTotal) + "</b>.";
-    if (o.cap) html += "<br>Casquette(s) ZalaVrai : " + o.cap + " = <b>" + money(o.capTotal) + "</b>.";
-    html += "<br><strong>Total général à payer : " + money(total + o.options) + "</strong> (inscription, t-shirts normaux inclus" + (o.options ? ", + options choisies" : "") + ").";
-    box.innerHTML = html;
+    var bill = order();
+    var html = "<b>" + bill.people.total + " personne(s) · un billet par personne</b>";
+    if (bill.standard) html += "<br>" + bill.standard + " billet(s) standard, T-shirt inclus : " + money(bill.standardTotal);
+    if (bill.custom) html += "<br>" + bill.custom + " billet(s) personnalisé(s), T-shirt imprimé avec la photo encadrée de la famille inclus : " + money(bill.customTotal);
+    if (bill.caps) html += "<br>Casquettes : " + money(bill.caps * 5);
+    $("in-calc").innerHTML = html + "<br><strong>Total des billets et options : " + money(bill.total) + "</strong>";
   }
   function inText() {
-    var p = persons(), total = totalFor(p.total);
-    var o = optionsTotals();
-    var lines = ["Fiche famille unique — Papa, Maman, regardez-moi !",
-      "Matinée sans téléphone · Samedi 27 février 2027 · Jardin botanique de Kinshasa · Rassemblement 8h00",
+    var bill = order(), p = bill.people;
+    var lines = ["Billetterie famille — Papa, Maman, regardez-moi !",
+      "27 février 2027 · Jardin botanique de Kinshasa · 8 h",
       "Famille : " + ($("in-name").value.trim() || "…"),
-      "Téléphone WhatsApp : " + ($("in-tel").value.trim() || "…"),
+      "WhatsApp : " + ($("in-tel").value.trim() || "…"),
       "Commune : " + ($("in-commune").value.trim() || "…"),
-      "Personnes inscrites : " + p.total + " (" + p.adults + " adulte(s), " + p.kids + " enfant(s))",
-      "Tailles des t-shirts normaux inclus : " + ($("in-sizes").value || "").trim(),
-      "Inscription : " + total + " dollars (10 dollars par personne, t-shirt normal inclus ; 5 dollars dès la troisième personne)"];
-    if (o.perso) lines.push("T-shirts personnalisés avec ma photo : " + o.perso + " — " + money(o.persoTotal) + " · Tailles : " + (($("in-perso-sizes").value || "").trim() || "à préciser"));
-    if (o.cap) lines.push("Casquettes ZalaVrai : " + o.cap + " — " + money(o.capTotal));
-    lines.push("Total général à payer : " + money(total + o.options));
-    var ref = $("in-ref").value.trim(); if (ref) lines.push("Code d'ambassadeur de la famille qui nous a invités : " + ref);
+      "Participants : " + p.total + " (" + p.adults + " adulte(s), " + p.kids + " enfant(s))"];
+    if (bill.standard) lines.push("Billets standard avec T-shirt : " + bill.standard + " — " + money(bill.standardTotal) + " · Tailles : " + $("in-sizes").value.trim());
+    if (bill.custom) lines.push("Billets personnalisés avec T-shirt imprimé (photo promotionnelle de la famille, cadre ZalaVrai et mentions de l’événement) : " + bill.custom + " — " + money(bill.customTotal) + " · Tailles : " + $("in-perso-sizes").value.trim());
+    if (bill.caps) lines.push("Casquettes : " + bill.caps + " — " + money(bill.caps * 5));
+    lines.push("Total : " + money(bill.total));
     return lines.join("\n");
   }
-  ["in-name", "in-tel", "in-commune", "in-adults", "in-kids", "in-ref", "in-sizes", "in-perso-qty", "in-cap-qty", "in-perso-sizes"].forEach(function (id) {
+  ["in-name", "in-tel", "in-commune", "in-adults", "in-kids", "in-sizes", "in-perso-qty", "in-cap-qty", "in-perso-sizes"].forEach(function (id) {
     $(id).addEventListener("input", function () { inCalc(); $("in-out").value = inText(); });
     $(id).addEventListener("change", function () { inCalc(); $("in-out").value = inText(); });
   });
   inCalc();
   $("in-out").value = inText();
 
-  /* ---------- Envoi à la Team via l'API (même route que le site) ---------- */
-  function showResult(html, isError) {
-    var el = $("in-result");
-    el.style.display = "block";
-    el.innerHTML = html;
-    el.style.borderColor = isError ? "#e4572e" : "#d9a441";
-    el.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }
-  $("in-submit").addEventListener("click", function () {
-    var btn = this;
-    var p = persons();
-    var payload = {
-      familyName: $("in-name").value.trim(),
-      phone: $("in-tel").value.trim(),
-      persons: p.total,
-      commune: $("in-commune").value.trim(),
-      ambassadorCode: ($("in-ref").value || refParam || "").trim() || undefined
-    };
-    if (!payload.familyName || !payload.phone || p.total < 1) {
-      showResult("Remplis le <strong>nom de la famille</strong>, le <strong>téléphone</strong> et le <strong>nombre de personnes</strong>, puis réessaie.", true);
-      return;
-    }
-    btn.disabled = true; var old = btn.textContent; btn.textContent = "Envoi en cours…";
-    api("/api/registrations", { method: "POST", body: JSON.stringify(payload) })
-      .then(function (d) {
-        // Total GÉNÉRAL (inscription API + options du formulaire), comme
-        // la page complète — l'API ne connaît que l'inscription.
-        var o = optionsTotals();
-        var grand = (Number(d.total) || 0) + o.options;
-        var pay = "Paie <strong>" + esc(money(grand)) + "</strong> par Mobile Money" +
-          " (" + esc(PAYMENT_INFO.operateur) + ")" +
-          " au numéro <strong>" + esc(PAYMENT_INFO.numero) + "</strong>" +
-          " — compte : <strong>" + esc(PAYMENT_INFO.nomDuCompte) + "</strong>" +
-          ", puis envoie la preuve de paiement à la Team dans le groupe WhatsApp avec ton code d'inscription.";
-        showResult(
-          "✅ <strong>Inscription reçue, " + esc(d.familyName || payload.familyName) + " !</strong><br>" +
-          "Ton code d'inscription : <strong style='font-size:1.15rem'>" + esc(d.id) + "</strong><br>" +
-          "Personnes : <strong>" + esc(d.persons) + "</strong> · Inscription : <strong>" + esc(d.total) +
-          " dollars</strong> (t-shirt normal inclus pour chacun)." +
-          (o.perso ? "<br>T-shirt(s) personnalisé(s) : <strong>" + o.perso + "</strong> — <strong>" + esc(money(o.persoTotal)) + "</strong>." : "") +
-          (o.cap ? "<br>Casquette(s) ZalaVrai : <strong>" + o.cap + "</strong> — <strong>" + esc(money(o.capTotal)) + "</strong>." : "") +
-          "<br><strong>Total général à payer : " + esc(money(grand)) + "</strong><br><br>" + pay + "<br><br>" +
-          "Dès que la Team confirme ton paiement, ton inscription est validée automatiquement — " +
-          "et tu reçois <strong>automatiquement ton propre lien personnel</strong> : la Team te le transmet, " +
-          "avec ton code secret, et tu deviens ambassadeur à ton tour (continuité : un billet vendu = un nouvel ambassadeur).");
-      })
-      .catch(function (e) {
-        showResult("⚠️ " + esc(e.message) +
-          "<br>Tu peux aussi copier ta fiche ci-dessous et l'envoyer à la Team dans le groupe WhatsApp.", true);
-      })
-      .then(function () { btn.disabled = false; btn.textContent = old; });
-  });
-
-  /* ---------- Fiche WhatsApp / copie / téléchargement (comme le site) ---------- */
+  /* ---------- Fiche WhatsApp / copie / téléchargement ---------- */
   $("in-whatsapp").addEventListener("click", function () {
     var name = $("in-name").value.trim(), tel = $("in-tel").value.trim();
-    if (!name || !tel) { toast("Écris le nom de ta famille et ton numéro WhatsApp d'abord, dans ta fiche."); return; }
+    if (!name || !tel || persons().total < 1) { toast("Renseigne le nom, le numéro WhatsApp et au moins un participant."); return; }
     window.open("https://wa.me/" + TEAM_WA + "?text=" + encodeURIComponent(inText()), "_blank", "noopener");
   });
   $("in-copy").addEventListener("click", function () {
@@ -300,3 +210,4 @@
 </script>
 </body>
 </html>
+
