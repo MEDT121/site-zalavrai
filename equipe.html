@@ -43,7 +43,7 @@
 <body>
 <header>
   <h1>Team <span class="gold">ZalaVrai</span> — Espace équipe</h1>
-  <p>Validations en un clic : paiement, photo, tournées, objectifs. Points, compteurs, gains et classement se calculent automatiquement.</p>
+  <p>Totambola Na Bosolo · Inscriptions, paiements, photos, commandes et quotas.</p>
 </header>
 <main>
   <div id="msg" aria-live="polite"></div>
@@ -79,11 +79,11 @@
 
     <section class="card">
       <h2>🧾 Inscriptions en attente</h2>
-      <p class="hint">Valide le <strong>paiement</strong> quand l'argent Mobile Money est bien arrivé, et la <strong>photo du cadre</strong> quand la famille a publié sa photo dans le cadre officiel. Quand les deux sont validés : le propriétaire du lien reçoit automatiquement ses <strong>30 points</strong>, et l'acheteur devient <strong>automatiquement ambassadeur</strong> — son code et son secret s'affichent ici une seule fois, à lui remettre personnellement.</p>
+      <p class="hint">Valide le <strong>paiement</strong> quand l'argent Mobile Money est bien arrivé, et la <strong>photo du cadre</strong> quand la famille a publié sa photo dans le cadre officiel. </p>
       <div id="registrations"></div>
     </section>
 
-    <section class="card">
+    <section class="card" hidden>
       <h2>🎬 Tournées en attente (photo / vidéo par plateformes)</h2>
       <p class="hint">Ouvre chaque lien pour vérifier la publication, <strong>relève les j'aime</strong> affichés sur TikTok et Facebook, puis <strong>Valider + Republier</strong> : les points tombent (vidéo 5 / plateforme, photo 3 / plateforme, tournée complète +5) et le pack de republication se prépare ci-dessous, prêt à poster sur les pages officielles.</p>
       <div id="publications"></div>
@@ -92,7 +92,7 @@
       <div class="row"><button class="btn-ok" id="copy-pack">Copier le pack</button></div>
     </section>
 
-    <section class="card">
+    <section class="card" hidden>
       <h2>🎯 Objectifs débloqués — gains à livrer</h2>
       <p class="hint">Un gain se débloque quand les 3 conditions de l'objectif sont remplies (points du tour, personnes payées, j'aime). Livre le gain (forfait sur le numéro, ou remise du matériel), puis confirme : le compteur du tour repart à zéro, l'historique est conservé, la personne choisit un nouvel objectif.</p>
       <div id="objective-gains"></div>
@@ -122,7 +122,7 @@
       <button class="btn-gold" id="save-settings">Enregistrer les quotas</button>
     </section>
 
-    <section class="card">
+    <section class="card" hidden>
       <h2>🏆 Classement WhatsApp (top 10)</h2>
       <p class="hint">Texte prêt à coller dans le groupe WhatsApp de l'événement.</p>
       <textarea id="whatsapp" readonly placeholder="Appuie sur « Charger le classement »…"></textarea>
@@ -132,7 +132,7 @@
       </div>
     </section>
 
-    <section class="card">
+    <section class="card" hidden>
       <h2>🎁 Cadeaux anciens à remettre</h2>
       <p class="hint">Ancien système (avant le 14 décembre 2026), remplacé par les objectifs : seuls les cadeaux anciens pas encore remis s'affichent ici.</p>
       <div id="gifts"></div>
@@ -476,3 +476,4 @@
 </script>
 </body>
 </html>
+
